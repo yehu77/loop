@@ -1,0 +1,26 @@
+{
+  "checkpoint_sha256": "fb759d3343f555116d4f552cf85bd30aeae04bdbe7e11e9eb7885cbb3308c0ae",
+  "cost": {
+    "device": "NVIDIA GeForce RTX 2060",
+    "ema_averaged": 2000,
+    "sample_peak_bytes": 34297344,
+    "sample_seconds": 42.54921596399981,
+    "skipped": 0,
+    "torch": "2.10.0+cu128",
+    "train_peak_bytes": 23688192,
+    "train_seconds": 288.1096708070004,
+    "updates": 3000
+  },
+  "data_fingerprint": "206a91ea2f945bc88f7171941fc9e1fa8f53d6b2b3925c203a8550bda1cd3ec3",
+  "dataset": "berry_burn_dynamical_ens_v1",
+  "manifests": {
+    "train": "206a91ea2f945bc88f7171941fc9e1fa8f53d6b2b3925c203a8550bda1cd3ec3",
+    "validation": "1424c5636acba8e5c57dea496225799237d5b3eafb65728e128ee2416d170a96"
+  },
+  "native_sha256": "719543746973e0f817cf4fe4f8227c898e99da0c66e2d6f2941a6f9af473eae2",
+  "target_mw_scale": [
+    14.778199748168499,
+    16.874417275057557
+  ],
+  "unit": "MW"
+}

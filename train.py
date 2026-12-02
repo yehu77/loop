@@ -30,9 +30,15 @@ class TrainConfig:
     ema_start_update: int = 0
     supervision_mode: str = "final-only"
     loss_weights: tuple = (0.0, 1.0)
+    target_mw_scale: tuple | None = None  # (training mean MW, population SD MW)
 
     def __post_init__(self):
         object.__setattr__(self, "loss_weights", tuple(self.loss_weights))
+        if self.target_mw_scale is not None:
+            mean, std = self.target_mw_scale
+            if not (math.isfinite(mean) and math.isfinite(std) and std > 0):
+                raise ValueError("Invalid MW target statistics")
+            object.__setattr__(self, "target_mw_scale", (mean, std))
         if self.supervision_mode not in ("final-only", "intermediate"):
             raise ValueError("Unknown supervision mode")
         if (len(self.loss_weights) != 2 or any(not math.isfinite(w) or w < 0 for w in self.loss_weights)
@@ -187,10 +193,14 @@ class Trainer:
                 raise ValueError("Training requires full microbatches with shape [B, H, 1]")
             if not all(torch.isfinite(value).all().item() for value in (y, nwp, calendar)):
                 raise ValueError("v1 requires complete finite windows; no zero-filled missing data")
-            if (y < 0).any() or (y > 1).any():
-                raise ValueError("Power must be capacity-normalized to [0, 1]")
+            if self.config.target_mw_scale is None:
+                if (y < 0).any() or (y > 1).any():
+                    raise ValueError("Power must be capacity-normalized to [0, 1]")
+                x0 = 2 * y - 1
+            else:
+                mean, std = self.config.target_mw_scale
+                x0 = (y - mean) / std
             nwp = self.weather_scaler.transform(nwp)
-            x0 = 2 * y - 1
             t = torch.randint(1, self.schedule.steps + 1, (len(y),),
                               device=self.device, generator=self.generator)
             noise = torch.randn(x0.shape, device=self.device, generator=self.generator)

@@ -22,37 +22,55 @@ def data(root, summary, split):
                 y=torch.from_numpy(y.reshape(-1,24,1)).float()), days, ((float(y.mean()), float(y.std())) if split == "train" else None)
 
 
-def run(root, out):
-    out.mkdir(parents=True, exist_ok=False)
+def run(root, out, variant="base", seed=42, resume=False):
+    out.mkdir(parents=True, exist_ok=resume)
     summary = json.loads((ARCHIVE / "summary.json").read_bytes())
     train, _, scale = data(root, summary, "train")
     valid, days, _ = data(root, summary, "validation")
     manifests = {s: summary["splits"][s]["sha256"] for s in ("train","validation")}
     identity = dict(unit="MW", data_fingerprint=manifests["train"], manifests=manifests,
-                    target_mw_scale=scale, dataset="berry_burn_dynamical_ens_v1")
-    trainer = Trainer(ModelConfig(variant="base", nwp_features=25), TrainConfig(
-        training_protocol_version=2, ema_start_update=1000,target_mw_scale=scale),
-        WeatherScaler.fit(train["nwp"]), "cuda")
-    batches = SyntheticBatches(train,4,42)
+                    target_mw_scale=scale, dataset="berry_burn_dynamical_ens_v1",
+                    variant=variant, seed=seed, sampling_seed=2026)
+    batches = SyntheticBatches(train,4,seed)
     checkpoint = out / "endpoint.pt"
+    config = TrainConfig(seed=seed, training_protocol_version=2, ema_start_update=1000,target_mw_scale=scale)
+    model = ModelConfig(variant=variant, nwp_features=25)
+    def restore():
+        restored, position, metadata = Trainer.load(checkpoint, "cuda", expected_data_fingerprint=manifests["train"],
+            expected_variant=variant, expected_ema_start_update=1000, expected_training_protocol_version=2)
+        if restored.config != config or restored.model.config != model or metadata != identity:
+            raise ValueError("Berry endpoint identity mismatch")
+        return restored, position
+
+    elapsed = 0.
+    history = out / "updates.jsonl"
+    if resume:
+        trainer, position = restore()
+        batches.load_state_dict(position)
+        records = [json.loads(line) for line in history.read_text().splitlines() if line.strip()]
+        records = [r for r in records if r["updates"] <= trainer.updates]
+        elapsed = records[-1]["elapsed_seconds"]
+        history.write_text("".join(json.dumps(r)+"\n" for r in records))
+    else:
+        trainer = Trainer(model,config,WeatherScaler.fit(train["nwp"]), "cuda")
     torch.cuda.synchronize()
     torch.cuda.reset_peak_memory_stats()
     start = time.monotonic()
-    with (out / "updates.jsonl").open("x") as log:
+    with history.open("a" if resume else "x") as log:
         while trainer.updates < 3000:
             row = trainer.train_update(batches)
+            row["elapsed_seconds"] = elapsed + time.monotonic()-start
             print(json.dumps(row), file=log)
             if trainer.updates % 250 == 0:
                 log.flush()
                 trainer.save(checkpoint,batches,identity)
                 print(trainer.updates,flush=True)
     torch.cuda.synchronize()
-    cost = dict(train_seconds=time.monotonic()-start,train_peak_bytes=torch.cuda.max_memory_allocated(),
+    cost = dict(train_seconds=elapsed+time.monotonic()-start,train_peak_bytes=torch.cuda.max_memory_allocated(),
                 device=torch.cuda.get_device_name(),torch=str(torch.__version__), updates=trainer.updates,
                 skipped=trainer.skipped, ema_averaged=trainer.ema_num_averaged_updates)
-    fitted, _, metadata = Trainer.load(checkpoint, "cuda", expected_data_fingerprint=manifests["train"],
-                                      expected_variant="base",expected_ema_start_update=1000)
-    if metadata != identity or fitted.config.target_mw_scale != scale or fitted.updates != 3000:
+    fitted, _ = restore()
+    if fitted.updates != 3000:
         raise ValueError("Endpoint or target scale mismatch")
     del trainer
     torch.cuda.reset_peak_memory_stats()
@@ -73,5 +91,8 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("root", type=Path)
     parser.add_argument("output", type=Path)
+    parser.add_argument("--variant", choices=["base","loop","untied"], default="base")
+    parser.add_argument("--seed", type=int, default=42)
+    parser.add_argument("--resume", action="store_true")
     args = parser.parse_args()
-    run(args.root,args.output)
+    run(args.root,args.output,args.variant,args.seed,args.resume)

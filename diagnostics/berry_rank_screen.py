@@ -1,7 +1,6 @@
 """Evaluate Berry architecture ranks using frozen A50 and the 2022 validation panel."""
 import argparse
 import json
-from dataclasses import asdict
 from datetime import date
 from pathlib import Path
 
@@ -160,6 +159,9 @@ def run(root, out, auxiliary):
         contrasts[other] = {}
         for k in scores:
             differences = [[r["loop"][k]-r[other][k] for r in daily[s].values()] for s in SEEDS]
+            for seed, values in zip(SEEDS, differences):
+                for row, value in zip(daily[seed].values(), values):
+                    row.setdefault(f"loop_minus_{other}", {})[k] = value
             result = interval(differences,blocks)
             result["percent"] = 100*result["mean"]/float(np.mean(groups[other][k]))
             contrasts[other][k] = result

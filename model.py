@@ -21,6 +21,7 @@ class ModelConfig:
     attention_scope: str = "full"
     history_group: str | None = None
     history_projection_seed: int = 20042
+    weather_disagreement: bool | None = None
 
     def __post_init__(self):
         if self.variant not in ("base", "loop", "untied"):
@@ -31,6 +32,8 @@ class ModelConfig:
                 or self.attention_scope != "full" or self.horizon != 24
                 or (self.variant != "base" and self.rounds != 2)):
             raise ValueError("History requires H0/H1/H24, full attention, H=24 and fixed R2 for LOOP/UNTIED")
+        if self.weather_disagreement is not None and (self.nwp_features != 46 or self.history_group is not None):
+            raise ValueError("Berry disagreement expects 25 central and 21 window fields")
         dimensions = (self.horizon, self.nwp_features, self.hidden_dim, self.heads,
                       self.ffn_dim, self.blocks_per_core, self.rounds)
         if any(not isinstance(value, int) or value < 1 for value in dimensions):
@@ -131,7 +134,7 @@ class ConditionalLoopDiT(nn.Module):
         config = self.config
         dim = config.hidden_dim
         self.condition_mlp = nn.Sequential(
-            nn.Linear(config.nwp_features + 4, dim), nn.SiLU(), nn.Linear(dim, dim)
+            nn.Linear(config.nwp_features + 4 if config.weather_disagreement is None else 29, dim), nn.SiLU(), nn.Linear(dim, dim)
         )
         self.input_projection = nn.Linear(1 + dim, dim)
         self.time_mlp = nn.Sequential(nn.Linear(dim, 4 * dim), nn.SiLU(), nn.Linear(4 * dim, dim))
@@ -142,6 +145,12 @@ class ConditionalLoopDiT(nn.Module):
             torch.arange(config.horizon), dim
         ).unsqueeze(0))
         self.initialize_weights()
+        if config.weather_disagreement is not None:
+            with torch.random.fork_rng(devices=[]):
+                self.window_conditions = nn.Linear(17, dim, bias=False)
+                self.member_departure = nn.Linear(4, dim, bias=False)
+                nn.init.zeros_(self.window_conditions.weight)
+                nn.init.zeros_(self.member_departure.weight)
         if config.history_group is not None:
             # Add history only after canonical BASE initialization. Isolate its
             # RNG use so H0/H1/H24 and the legacy common tensors start identically.
@@ -177,7 +186,15 @@ class ConditionalLoopDiT(nn.Module):
             raise ValueError("nwp must have shape [B, horizon, nwp_features]")
         if calendar.shape != (*nwp.shape[:2], 4):
             raise ValueError("calendar must have shape [B, horizon, 4]")
-        future = self.condition_mlp(torch.cat((nwp, calendar), dim=-1))
+        if self.config.weather_disagreement is None:
+            future = self.condition_mlp(torch.cat((nwp, calendar), dim=-1))
+        else:
+            original, common, departure = nwp.split((25,17,4), dim=-1)
+            if not self.config.weather_disagreement:
+                departure = torch.zeros_like(departure)
+            hidden = self.condition_mlp[0](torch.cat((original, calendar), dim=-1))
+            hidden = hidden + self.window_conditions(common) + self.member_departure(departure)
+            future = self.condition_mlp[2](self.condition_mlp[1](hidden))
         if self.config.history_group is None:
             if history_power is not None:
                 raise ValueError("Legacy model cannot accept history")

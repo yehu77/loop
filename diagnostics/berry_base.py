@@ -22,10 +22,10 @@ def data(root, summary, split):
                 y=torch.from_numpy(y.reshape(-1,24,1)).float()), days, ((float(y.mean()), float(y.std())) if split == "train" else None)
 
 
-def run(root, out, variant="base", seed=42, resume=False):
+def run(root, out, variant="base", seed=42, resume=False, feature_dir=None, enhanced=None):
     out.mkdir(parents=True, exist_ok=resume)
     summary = json.loads((ARCHIVE / "summary.json").read_bytes())
-    train, _, scale = data(root, summary, "train")
+    train, train_days, scale = data(root, summary, "train")
     valid, days, _ = data(root, summary, "validation")
     manifests = {s: summary["splits"][s]["sha256"] for s in ("train","validation")}
     identity = dict(unit="MW", data_fingerprint=manifests["train"], manifests=manifests,
@@ -34,7 +34,23 @@ def run(root, out, variant="base", seed=42, resume=False):
     batches = SyntheticBatches(train,4,seed)
     checkpoint = out / "endpoint.pt"
     config = TrainConfig(seed=seed, training_protocol_version=2, ema_start_update=1000,target_mw_scale=scale)
-    model = ModelConfig(variant=variant, nwp_features=25)
+    scaler = WeatherScaler.fit(train["nwp"])
+    if (feature_dir is None) != (enhanced is None):
+        raise ValueError("Specify feature cache and input switch together")
+    if feature_dir is not None:
+        audit = json.loads((feature_dir/"audit.json").read_bytes())
+        if (audit["splits"] != manifests or digest(feature_dir/"features.npz") != audit["features_sha256"]
+                or digest(feature_dir/"annual.npy") != audit["template_sha256"]):
+            raise ValueError("Window feature identity mismatch")
+        with np.load(feature_dir/"features.npz") as cache:
+            for split, digits, batch in (("train",train_days,train),("validation",days,valid)):
+                if list(digits) != cache[split+"_days"].tolist():
+                    raise ValueError("Window dates differ")
+                batch["nwp"] = torch.cat((batch["nwp"],torch.from_numpy(cache[split])),dim=-1)
+        identity.update(weather_protocol=audit["protocol"], weather_switch=enhanced, feature_hash=audit["features_sha256"],
+                        template_hash=audit["template_sha256"], columns=audit["columns"], weather_mean=audit["mean"],weather_sd=audit["std"])
+        scaler = WeatherScaler(torch.cat((scaler.mean,torch.zeros(21))),torch.cat((scaler.std,torch.ones(21))))
+    model = ModelConfig(variant=variant, nwp_features=train["nwp"].shape[-1],weather_disagreement=enhanced)
     def restore():
         restored, position, metadata = Trainer.load(checkpoint, "cuda", expected_data_fingerprint=manifests["train"],
             expected_variant=variant, expected_ema_start_update=1000, expected_training_protocol_version=2)
@@ -52,7 +68,7 @@ def run(root, out, variant="base", seed=42, resume=False):
         elapsed = records[-1]["elapsed_seconds"]
         history.write_text("".join(json.dumps(r)+"\n" for r in records))
     else:
-        trainer = Trainer(model,config,WeatherScaler.fit(train["nwp"]), "cuda")
+        trainer = Trainer(model,config,scaler, "cuda")
     torch.cuda.synchronize()
     torch.cuda.reset_peak_memory_stats()
     start = time.monotonic()
@@ -94,5 +110,8 @@ if __name__ == "__main__":
     parser.add_argument("--variant", choices=["base","loop","untied"], default="base")
     parser.add_argument("--seed", type=int, default=42)
     parser.add_argument("--resume", action="store_true")
+    parser.add_argument("--feature-dir", type=Path)
+    parser.add_argument("--enhanced", type=int, choices=(0,1))
     args = parser.parse_args()
-    run(args.root,args.output,args.variant,args.seed,args.resume)
+    run(args.root,args.output,args.variant,args.seed,args.resume,args.feature_dir,
+        None if args.enhanced is None else bool(args.enhanced))

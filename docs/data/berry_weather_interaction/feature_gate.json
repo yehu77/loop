@@ -1,0 +1,12 @@
+{
+  "anchor_epsilon": 1e-10,
+  "linear_projection_residual_rms_standardized": [
+    0.895662326601651,
+    0.9069065719636044,
+    0.8875525377037393,
+    0.8922038738729506
+  ],
+  "native_BASE42_inc3_crps_MW": 5.942074407499659,
+  "passed": true,
+  "training_tokens": 7644
+}

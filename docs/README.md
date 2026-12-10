@@ -2,6 +2,10 @@
 
 [返回仓库首页](../README.md) · [全部实验与结论](experiments/README.md)
 
+## 研究设计
+
+- [多风场 V2 · 日前联合功率轨迹与区域爬坡风险](research/multifarm_v2.md)（设计评审稿，尚无多场训练结果）
+
 ## 日常使用
 
 - [快速上手](guide/quickstart.md)：环境、CPU 检查、GPU 检查、命令入口。

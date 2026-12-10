@@ -8,11 +8,19 @@ experimental conclusions. Public papers and baseline implementations may be used
 as explicitly attributed references.
 
 The v1 implementation exists in `model.py`, `diffusion.py`, and `train.py`.
-It supports synthetic checks and identity-bound real-data BASE-2 interface runs;
-formal forecasting comparisons remain pending. `README.md` describes the commands;
+It supports synthetic checks and identity-bound real-data runs. Single-farm
+comparisons through the Berry Burn weather interaction study are archived at
+`d0c14cd`; use `docs/experiments/README.md` for their reports. `README.md` describes the commands;
 `docs/acceptance.md` records the original local RTX 2060 acceptance results.
 Do not rewrite historical results or present another machine's measurements as
 new local evidence. The GPU reports and checkpoints named there are local-only.
+
+## Current Research Notes
+
+The current user request is to organize the GitHub research notes. Multi-farm V2
+remains a design proposal; MF00 has not started. Read `docs/research/README.md`
+for current status, evidence, references, and open decisions. Proposed future
+commands in the design document do not indicate that a run is queued.
 
 ## Model and Experimental Boundaries
 
@@ -86,3 +94,4 @@ Add regression tests for bug fixes. Use a separate branch and a reviewable PR;
 do not force-push, auto-merge, or rewrite the main branch as part of a review.
 Include the reviewed base commit, changed behavior, validation commands, test
 environment, and untested boundaries. Preserve the user's existing work.
+

@@ -4,7 +4,7 @@
 
 [返回文档首页](../README.md) · [复现说明](../guide/reproduction.md)
 
-截至 2026-11-18。归档状态来自已完成的实验报告，不是运行进程监控。所有结果均为开发验证，测试集未评分。
+截至 2026-12-10。本日期为归档导航核对日，结果来自各自历史报告。本次仅整理笔记，V2 设计另见研究笔记。各面板分开阅读，测试集未评分。种子空白表示无神经训练种子，重排诊断所列种子指来源权重。本地路径也可指复用的原始产物。
 
 ## 按研究问题查找
 
@@ -20,6 +20,13 @@
 | `history-base` | [H0 / H1 / H24 的 BASE 筛查](../../docs/history_base_screening_v1.md) | archived | 57 / 42 | 近期历史的收益较小且集中于近端；H24 未超过 H1，覆盖率下降。 |
 | `history-architecture` | [历史 × 架构六格对照](../../docs/history_architecture_v1.md) | archived | 57 / 42 | H24 下 LOOP 仍落后于同输入 BASE、UNTIED，未建立共享计算优势。 |
 | `prediction-correction` | [冻结 BASE + 校正器 K0 / K1 / K2](../../docs/prediction_correction_v1.md) | archived | 57 / 42 | 一次校正和第二次复用均未改善主指标，继续门槛未通过。 |
+| `berry-spread` | [Berry Burn 集合离散程度 A/B](../../docs/data/dynamical_ens_2021_2023/README.md) | archived | 364 /  | 在中心天气已有的近邻模型上，加入风速标准差未改善小时概率预测。 |
+| `berry-temporal-pairing` | [Berry Burn 固定边际的时间配对](../../docs/data/ens_pairing_v1/README.md) | archived | 364 /  | 固定 A50 小时分布后，HIST 优于 ENS，ENS 优于独立排列。 |
+| `berry-base-mw` | [Berry Burn 原生扩散与边际分解](../../docs/data/berry_base_mw/README.md) | archived | 364 / 42 | 原生 BASE 未通过推进门槛，时间排序收益被边际分布差距抵消。 |
+| `berry-a50-base-ranks` | [Berry Burn A50 与 BASE 排序第四格](../../docs/data/a50_base_ranks/README.md) | archived | 364 / 42 | 复用已有场景的事后分析。A50 上 BASE 排序改善 3h，1h 恶化，需独立确认。 |
+| `berry-architecture-ranks` | [Berry Burn 固定 A50 三种子架构对照](../../docs/data/berry_architecture_ranks/README.md) | archived | 364 / 42, 43, 44 | LOOP 对 BASE 的 3h 优势未确立，采样约慢 1.59 倍。 |
+| `berry-rank-date-mismatch` | [Berry Burn 同月日期错配诊断](../../docs/data/berry_rank_date_mismatch/README.md) | archived | 364 / 42 | 复用已有场景。当天排序相对固定同月异日错配的 3h 优势区间跨零。 |
+| `berry-weather-interaction` | [Berry Burn 当天成员分歧与架构交互](../../docs/data/berry_weather_interaction/README.md) | archived | 364 / 42, 43, 44 | 十二次训练后，未发现新天气分歧使 LOOP 更受益，固定两轮配方归档。 |
 
 ## 配置、归档与本地产物
 
@@ -95,6 +102,48 @@ python tools/catalog.py check
 - 归档：[docs/experiments/prediction_correction_v1/results](../../docs/experiments/prediction_correction_v1/results/)
 - 配置：[configs/prediction_correction_v1.json](../../configs/prediction_correction_v1.json)
 - 本地运行：`outputs/prediction_correction_v1_s42`、`outputs/prediction_correction_v1_s42_fixed`
+
+### berry-spread
+
+- 归档：[docs/data/dynamical_ens_2021_2023](../../docs/data/dynamical_ens_2021_2023/)
+- 原运行配置已保存在对应归档目录；以报告中的来源和命令为准。
+- 本地运行：`outputs/dynamical_ens_multiyear`
+
+### berry-temporal-pairing
+
+- 归档：[docs/data/ens_pairing_v1](../../docs/data/ens_pairing_v1/)
+- 配置：[docs/data/ens_pairing_v1/protocol.md](../../docs/data/ens_pairing_v1/protocol.md)
+- 本地运行：`outputs/ens_pairing_v1`
+
+### berry-base-mw
+
+- 归档：[docs/data/berry_base_mw](../../docs/data/berry_base_mw/)
+- 配置：[docs/data/berry_base_mw/protocol.md](../../docs/data/berry_base_mw/protocol.md)
+- 本地运行：`outputs/berry_base_mw_s42`
+
+### berry-a50-base-ranks
+
+- 归档：[docs/data/a50_base_ranks](../../docs/data/a50_base_ranks/)
+- 原运行配置已保存在对应归档目录；以报告中的来源和命令为准。
+- 本地运行：`outputs/berry_base_mw_s42`、`outputs/ens_pairing_v1`
+
+### berry-architecture-ranks
+
+- 归档：[docs/data/berry_architecture_ranks](../../docs/data/berry_architecture_ranks/)
+- 配置：[docs/data/berry_architecture_ranks/protocol.md](../../docs/data/berry_architecture_ranks/protocol.md)
+- 本地运行：`outputs/berry_architecture_ranks`、`outputs/berry_base_mw_s42`
+
+### berry-rank-date-mismatch
+
+- 归档：[docs/data/berry_rank_date_mismatch](../../docs/data/berry_rank_date_mismatch/)
+- 原运行配置已保存在对应归档目录；以报告中的来源和命令为准。
+- 本地运行：`outputs/berry_base_mw_s42`、`outputs/ens_pairing_v1`
+
+### berry-weather-interaction
+
+- 归档：[docs/data/berry_weather_interaction](../../docs/data/berry_weather_interaction/)
+- 配置：[docs/data/berry_weather_interaction/protocol.md](../../docs/data/berry_weather_interaction/protocol.md)
+- 本地运行：`outputs/berry_weather_interaction`、`outputs/berry_weather_features`、`outputs/berry_weather_results`
 
 当前元数据只服务于导航，不参与模型、采样、检查点身份或实验结果计算。
 新增实验时修改 [catalog.json](catalog.json)，再执行：

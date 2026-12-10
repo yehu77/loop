@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
-  "as_of": "2026-11-18",
-  "status_note": "归档状态来自已完成的实验报告，不是运行进程监控。所有结果均为开发验证，测试集未评分。",
+  "as_of": "2026-12-10",
+  "status_note": "本日期为归档导航核对日，结果来自各自历史报告。本次仅整理笔记，V2 设计另见研究笔记。各面板分开阅读，测试集未评分。种子空白表示无神经训练种子，重排诊断所列种子指来源权重。本地路径也可指复用的原始产物。",
   "experiments": [
     {
       "id": "base-pilot",
@@ -219,6 +219,132 @@
         "outputs/prediction_correction_v1_s42",
         "outputs/prediction_correction_v1_s42_fixed"
       ]
+    },
+    {
+      "id": "berry-spread",
+      "title": "Berry Burn 集合离散程度 A/B",
+      "status": "archived",
+      "validation_days": 364,
+      "seeds": [],
+      "conclusion": "在中心天气已有的近邻模型上，加入风速标准差未改善小时概率预测。",
+      "report": "docs/data/dynamical_ens_2021_2023/README.md",
+      "configs": [],
+      "archive": "docs/data/dynamical_ens_2021_2023",
+      "local_outputs": [
+        "outputs/dynamical_ens_multiyear"
+      ]
+    },
+    {
+      "id": "berry-temporal-pairing",
+      "title": "Berry Burn 固定边际的时间配对",
+      "status": "archived",
+      "validation_days": 364,
+      "seeds": [],
+      "conclusion": "固定 A50 小时分布后，HIST 优于 ENS，ENS 优于独立排列。",
+      "report": "docs/data/ens_pairing_v1/README.md",
+      "configs": [
+        "docs/data/ens_pairing_v1/protocol.md"
+      ],
+      "archive": "docs/data/ens_pairing_v1",
+      "local_outputs": [
+        "outputs/ens_pairing_v1"
+      ]
+    },
+    {
+      "id": "berry-base-mw",
+      "title": "Berry Burn 原生扩散与边际分解",
+      "status": "archived",
+      "validation_days": 364,
+      "seeds": [
+        42
+      ],
+      "conclusion": "原生 BASE 未通过推进门槛，时间排序收益被边际分布差距抵消。",
+      "report": "docs/data/berry_base_mw/README.md",
+      "configs": [
+        "docs/data/berry_base_mw/protocol.md"
+      ],
+      "archive": "docs/data/berry_base_mw",
+      "local_outputs": [
+        "outputs/berry_base_mw_s42"
+      ]
+    },
+    {
+      "id": "berry-a50-base-ranks",
+      "title": "Berry Burn A50 与 BASE 排序第四格",
+      "status": "archived",
+      "validation_days": 364,
+      "seeds": [
+        42
+      ],
+      "conclusion": "复用已有场景的事后分析。A50 上 BASE 排序改善 3h，1h 恶化，需独立确认。",
+      "report": "docs/data/a50_base_ranks/README.md",
+      "configs": [],
+      "archive": "docs/data/a50_base_ranks",
+      "local_outputs": [
+        "outputs/berry_base_mw_s42",
+        "outputs/ens_pairing_v1"
+      ]
+    },
+    {
+      "id": "berry-architecture-ranks",
+      "title": "Berry Burn 固定 A50 三种子架构对照",
+      "status": "archived",
+      "validation_days": 364,
+      "seeds": [
+        42,
+        43,
+        44
+      ],
+      "conclusion": "LOOP 对 BASE 的 3h 优势未确立，采样约慢 1.59 倍。",
+      "report": "docs/data/berry_architecture_ranks/README.md",
+      "configs": [
+        "docs/data/berry_architecture_ranks/protocol.md"
+      ],
+      "archive": "docs/data/berry_architecture_ranks",
+      "local_outputs": [
+        "outputs/berry_architecture_ranks",
+        "outputs/berry_base_mw_s42"
+      ]
+    },
+    {
+      "id": "berry-rank-date-mismatch",
+      "title": "Berry Burn 同月日期错配诊断",
+      "status": "archived",
+      "validation_days": 364,
+      "seeds": [
+        42
+      ],
+      "conclusion": "复用已有场景。当天排序相对固定同月异日错配的 3h 优势区间跨零。",
+      "report": "docs/data/berry_rank_date_mismatch/README.md",
+      "configs": [],
+      "archive": "docs/data/berry_rank_date_mismatch",
+      "local_outputs": [
+        "outputs/berry_base_mw_s42",
+        "outputs/ens_pairing_v1"
+      ]
+    },
+    {
+      "id": "berry-weather-interaction",
+      "title": "Berry Burn 当天成员分歧与架构交互",
+      "status": "archived",
+      "validation_days": 364,
+      "seeds": [
+        42,
+        43,
+        44
+      ],
+      "conclusion": "十二次训练后，未发现新天气分歧使 LOOP 更受益，固定两轮配方归档。",
+      "report": "docs/data/berry_weather_interaction/README.md",
+      "configs": [
+        "docs/data/berry_weather_interaction/protocol.md"
+      ],
+      "archive": "docs/data/berry_weather_interaction",
+      "local_outputs": [
+        "outputs/berry_weather_interaction",
+        "outputs/berry_weather_features",
+        "outputs/berry_weather_results"
+      ]
     }
   ]
 }
+
